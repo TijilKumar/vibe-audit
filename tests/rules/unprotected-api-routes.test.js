@@ -92,3 +92,33 @@ export async function POST(req: Request) {
     }
   );
 });
+
+test('unprotected-api-routes: recognizes custom session helpers and auth/public lifecycle endpoints', () => {
+  withTempProject(
+    {
+      'api/_handlers/messages/index.ts': `
+export default async function handler(req: any, res: any) {
+  const session = await requireSession(req);
+  if (!session) return res.status(401).json({ error: 'Unauthorized' });
+  if (req.method === 'POST') return res.json({ ok: true });
+  return res.json([]);
+}
+`,
+      'api/_handlers/auth/signup.ts': `
+export default async function handler(req: any, res: any) {
+  return res.json({ created: true });
+}
+`,
+      'api/_handlers/push/vapid-key.ts': `
+export default async function handler(req: any, res: any) {
+  return res.json({ publicKey: 'pk' });
+}
+`,
+    },
+    (dir) => {
+      const ctx = createScanContext(dir);
+      const findings = unprotectedApiRoutesRule.run(ctx);
+      assert.equal(findings.length, 0);
+    }
+  );
+});

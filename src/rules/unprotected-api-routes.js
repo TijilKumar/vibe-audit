@@ -6,13 +6,15 @@ const NEXT_PAGES_API_RE = /^(?:src\/)?pages\/api\/.+\.(?:t|j)sx?$/i;
 const SVELTE_API_RE = /^src\/routes\/api\/(?:.+\/)?\+server\.(?:t|j)s$/i;
 const GENERIC_API_RE = /^(?:src\/)?(?:api|routes\/api)\/.+\.(?:t|j|mt|mj)s$/i;
 
-const EXEMPT_ROUTE_RE = /\/api\/(?:health|healthz|ready|readyz|ping|status|auth\/\[\.\.\.[^\]]+\]|trpc\/\[\.\.\.[^\]]+\])(?:\/|$)/i;
+const EXEMPT_ROUTE_RE =
+  /\/api\/(?:.*\/)?(?:health|healthz|ready|readyz|ping|status|version|vapid-key|public-key|auth\/(?:\[\.\.\.[^\]]+\]|login|login-init|signin|signup|register|logout|signout|challenge|callback|oauth|refresh|forgot-password|reset-password|verify|csrf)|trpc\/\[\.\.\.[^\]]+\])(?:\.[tj]sx?|\/|$)/i;
 const WEBHOOK_ROUTE_RE = /\/api\/.*webhook/i;
 
 const AUTH_PATTERNS = [
   /\bgetServerSession\b/,
   /\bgetSession\b/,
   /\bcurrentUser\b/,
+  /\bgetCurrentUser\b/,
   /\bgetAuth\b/,
   /\brequireAuth\b/,
   /\bwithAuth\b/,
@@ -24,12 +26,16 @@ const AUTH_PATTERNS = [
   /\bjwt\.verify\b/,
   /\bjwtVerify\b/,
   /\bgetToken\b/,
+  /\b(?:require|get|verify|validate|check|assert|authenticate|extract|resolve|parse)(?:Auth|Session|User|Admin|Caller|Token|Jwt|Identity)[A-Za-z0-9_]*\s*\(/i,
+  /\b(?:authenticate|authorize|isAuthenticated|ensureAuth|protectRoute)\s*\(/i,
+  /\b(?:req|request|ctx|context)\.(?:user|session|auth|userId|accountId)\b/,
   /\.auth\.getUser\s*\(/,
   /\bauth\s*\(\s*(?:req|request)?\s*\)/,
-  /headers(?:\.get)?\(\s*['"`](?:authorization|x-api-key|x-cron-secret)['"`]\s*\)/i,
-  /req\.headers\[['"`](?:authorization|x-api-key)['"`]\]/i,
+  /headers(?:\.get)?\(\s*['"`](?:authorization|x-api-key|x-cron-secret|x-admin-key|x-admin-secret)['"`]\s*\)/i,
+  /req\.headers\[['"`](?:authorization|x-api-key|x-admin-key)['"`]\]/i,
   /req\.headers\.authorization\b/i,
   /\bCRON_SECRET\b/,
+  /\bADMIN_SECRET\b/,
   /\btimingSafeEqual\b/,
 ];
 

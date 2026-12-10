@@ -67,8 +67,10 @@ export function formatPretty(result, options = {}) {
       )
     );
     if (result.ai?.enabled) {
+      const total = result.ai.totalEligible ?? result.ai.filesAnalyzed;
+      const batchInfo = result.ai.batches > 1 ? ` across ${result.ai.batches} batches` : '';
       lines.push(
-        s.magenta(`AI Mode: Gemini (${result.ai.model}) analyzed ${result.ai.filesAnalyzed} prioritized source file(s)`)
+        s.magenta(`AI Mode: Gemini (${result.ai.model}) analyzed ${result.ai.filesAnalyzed}/${total} source file(s)${batchInfo}`)
       );
     }
     lines.push(s.dim('─'.repeat(72)));

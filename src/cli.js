@@ -47,8 +47,9 @@ Options:
       --changed             Only scan git-modified/untracked files
       --watch               Watch for file changes and re-scan live
       --ai                  Enable Gemini AI deep source analysis (GEMINI_API_KEY or AI proxy)
+      --ai-all              Analyze ALL eligible source files with Gemini AI (batched)
       --ai-model <model>    Gemini model to use (default: ${DEFAULT_GEMINI_MODEL})
-      --ai-max-files <n>    Max prioritized source files sent to Gemini AI (default: 15)
+      --ai-max-files <n>    Max prioritized source files sent to Gemini AI (default: 100, 0 = all)
       --ai-proxy <url>      Hosted AI proxy URL (keeps GEMINI_API_KEY server-side)
       --ai-key <key>        Explicit Gemini API key (prefer GEMINI_API_KEY env var)
   -q, --quiet               Compact terminal output
@@ -123,6 +124,7 @@ export async function runCli(argv = process.argv.slice(2)) {
         changed: { type: 'boolean', default: false },
         watch: { type: 'boolean', default: false },
         ai: { type: 'boolean', default: false },
+        'ai-all': { type: 'boolean', default: false },
         'ai-model': { type: 'string' },
         'ai-max-files': { type: 'string' },
         'ai-proxy': { type: 'string' },
@@ -201,10 +203,12 @@ export async function runCli(argv = process.argv.slice(2)) {
   }
 
   let aiMaxFiles;
-  if (opts['ai-max-files'] !== undefined) {
+  if (opts['ai-all']) {
+    aiMaxFiles = 0;
+  } else if (opts['ai-max-files'] !== undefined) {
     const n = Number.parseInt(opts['ai-max-files'], 10);
-    if (!Number.isFinite(n) || n < 1 || n > 100) {
-      console.error('Invalid --ai-max-files value. Expected an integer between 1 and 100.');
+    if (!Number.isFinite(n) || n < 0 || n > 500) {
+      console.error('Invalid --ai-max-files value. Expected an integer between 0 (all) and 500.');
       return 2;
     }
     aiMaxFiles = n;

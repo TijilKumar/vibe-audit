@@ -7,6 +7,7 @@ import { createScanContext, scanProject } from '../../src/core/scanner.js';
 import {
   scrubSecretsForAi,
   selectFilesForAiReview,
+  batchAiFiles,
   parseGeminiFindings,
   runGeminiReview,
 } from '../../src/ai/gemini.js';
@@ -36,11 +37,16 @@ test('gemini-ai: scrubs secrets before sending code and prioritizes api/auth fil
     },
     (dir) => {
       const ctx = createScanContext(dir);
-      const selected = selectFilesForAiReview(ctx, 10);
+      const { files: selected, totalEligible } = selectFilesForAiReview(ctx, 10);
+      assert.equal(totalEligible, 2);
       assert.equal(selected.length, 2);
       assert.equal(selected[0].file, 'src/app/api/orders/route.ts');
       assert.ok(!selected[0].content.includes(stripe));
       assert.ok(selected[0].content.includes('[REDACTED:'));
+
+      // Verify batchAiFiles splits > 10 files into multiple batches
+      const many = Array.from({ length: 14 }, (_, i) => ({ file: `src/f${i}.ts`, content: 'export const x = 1;' }));
+      assert.equal(batchAiFiles(many).length, 2);
 
       const scrubbed = scrubSecretsForAi(`token="${stripe}"`);
       assert.ok(!scrubbed.includes(stripe));

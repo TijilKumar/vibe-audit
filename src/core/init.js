@@ -8,7 +8,7 @@ const STARTER_CONFIG = {
   ignore: ['examples/**', 'fixtures/**'],
   ai: false,
   aiModel: 'gemini-flash-lite-latest',
-  aiMaxFiles: 15,
+  aiMaxFiles: 100,
 };
 
 const STARTER_IGNORE = `# vibe-audit ignore patterns

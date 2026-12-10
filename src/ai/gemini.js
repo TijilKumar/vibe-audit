@@ -8,7 +8,6 @@ const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models
 /**
  * Optional public proxy URL for zero-config `--ai` mode (keeps your GEMINI_API_KEY
  * strictly server-side in Cloudflare Workers / Vercel Edge, never in the npm package).
- * Deploy `proxy/gemini-proxy-worker.js` and set this URL before publishing if desired.
  */
 export const DEFAULT_AI_PROXY_URL = 'https://vibe-audit-ai-proxy.kumartijil71.workers.dev';
 
@@ -16,9 +15,9 @@ const AI_RULE_ID = 'gemini-ai-review';
 const AI_RULE_NAME = 'Gemini AI Deep Security Review';
 
 const SOURCE_EXT_RE = /\.(?:ts|tsx|js|jsx|mjs|cjs|mts|cts|svelte|vue|astro|py|go|rb|php)$/i;
-const SKIP_AI_PATH_RE = /(?:^|\/)(?:dist|build|out|\.next|public|tests?|__tests__|fixtures?)\/|\.(?:test|spec|min)\./i;
+const SKIP_AI_PATH_RE = /(?:^|\/)(?:dist|build|out|\.next|public|tests?|__tests__|fixtures?)\/|\.(?:test|spec|min|d)\.[tj]sx?$/i;
 
-const PRIORITY_PATH_RE = /(?:api\/|route\.[tj]s|middleware|auth|session|login|webhook|admin|action|server|db|prisma|supabase|upload|checkout|payment)/i;
+const PRIORITY_PATH_RE = /(?:api\/|_handlers\/|route\.[tj]s|middleware|auth|session|login|webhook|admin|action|server|db|prisma|supabase|upload|checkout|payment)/i;
 
 const SECRET_SCRUB_PATTERNS = [
   /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g,
@@ -29,6 +28,13 @@ const SECRET_SCRUB_PATTERNS = [
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g,
   /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----[\s\S]*?-----END [^-]+-----/g,
 ];
+
+const RETRYABLE_HTTP = new Set([429, 500, 502, 503, 504]);
+const BATCH_FILE_SIZE = 10;
+const BATCH_CHAR_BUDGET = 75_000;
+const MAX_CONCURRENT_BATCHES = 3;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Scrub obvious secret literals before sending source code to an external LLM.
@@ -45,13 +51,14 @@ export function scrubSecretsForAi(content) {
 }
 
 /**
- * Select and prioritize source files for Gemini AI review (skipping dist/, tests, lockfiles).
+ * Select and prioritize source files for Gemini AI review (skipping dist/, tests, .d.ts, lockfiles).
+ * Pass maxFiles = 0 (or Infinity) to include all eligible source files.
  * @param {import('../core/types.js').ScanContext} ctx
- * @param {number} maxFiles
- * @param {number} maxCharsPerFile
- * @returns {Array<{ file: string, content: string }>}
+ * @param {number} [maxFiles]
+ * @param {number} [maxCharsPerFile]
+ * @returns {{ files: Array<{ file: string, content: string }>, totalEligible: number }}
  */
-export function selectFilesForAiReview(ctx, maxFiles = 15, maxCharsPerFile = 12000) {
+export function selectFilesForAiReview(ctx, maxFiles = 100, maxCharsPerFile = 10000) {
   const candidates = ctx.files.filter((relPath) => {
     const base = path.posix.basename(relPath);
     if (/^\.env/i.test(base)) return false;
@@ -66,10 +73,13 @@ export function selectFilesForAiReview(ctx, maxFiles = 15, maxCharsPerFile = 120
     return a.localeCompare(b);
   });
 
+  const limit = !maxFiles || maxFiles <= 0 ? candidates.length : maxFiles;
   const selected = [];
-  for (const relPath of candidates.slice(0, maxFiles)) {
+
+  for (const relPath of candidates) {
+    if (selected.length >= limit) break;
     const raw = ctx.readText(relPath);
-    if (!raw || !raw.trim()) continue;
+    if (!raw || raw.trim().length < 20) continue;
     const scrubbed = scrubSecretsForAi(raw);
     const truncated =
       scrubbed.length > maxCharsPerFile
@@ -78,7 +88,34 @@ export function selectFilesForAiReview(ctx, maxFiles = 15, maxCharsPerFile = 120
     selected.push({ file: relPath, content: truncated });
   }
 
-  return selected;
+  return { files: selected, totalEligible: candidates.length };
+}
+
+/**
+ * Split selected files into prompt batches respecting file count & char budget.
+ * @param {Array<{ file: string, content: string }>} files
+ * @returns {Array<Array<{ file: string, content: string }>>}
+ */
+export function batchAiFiles(files) {
+  const batches = [];
+  let current = [];
+  let currentChars = 0;
+
+  for (const item of files) {
+    const itemChars = item.content.length + item.file.length + 120;
+    if (current.length > 0 && (current.length >= BATCH_FILE_SIZE || currentChars + itemChars > BATCH_CHAR_BUDGET)) {
+      batches.push(current);
+      current = [];
+      currentChars = 0;
+    }
+    current.push(item);
+    currentChars += itemChars;
+  }
+
+  if (current.length > 0) {
+    batches.push(current);
+  }
+  return batches;
 }
 
 /**
@@ -88,8 +125,10 @@ export function selectFilesForAiReview(ctx, maxFiles = 15, maxCharsPerFile = 120
  * @returns {string}
  */
 export function buildGeminiPrompt(files, existingFindings = []) {
-  const existingSummary = existingFindings.length
-    ? existingFindings
+  const batchFilesSet = new Set(files.map((f) => f.file));
+  const relevantExisting = existingFindings.filter((f) => batchFilesSet.has(f.file));
+  const existingSummary = relevantExisting.length
+    ? relevantExisting
         .slice(0, 20)
         .map((f) => `- [${f.severity}] ${f.file}:${f.line || 1} (${f.ruleId}): ${f.message}`)
         .join('\n')
@@ -106,7 +145,7 @@ export function buildGeminiPrompt(files, existingFindings = []) {
     .join('\n\n');
 
   return `You are a principal application security engineer auditing a codebase for real, exploitable vulnerabilities.
-Static rules already flagged these issues (do NOT duplicate them):
+Static rules already flagged these issues in this batch (do NOT duplicate them):
 ${existingSummary}
 
 Analyze the source files below for deeper security vulnerabilities that regex/pattern checks miss, such as:
@@ -194,10 +233,6 @@ export function parseGeminiFindings(rawText, allowedFiles) {
   return findings;
 }
 
-const RETRYABLE_HTTP = new Set([429, 500, 502, 503, 504]);
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 /**
  * Fetch with automatic retry for transient upstream 502/503/429 errors.
  * @param {typeof globalThis.fetch} fetchImpl
@@ -222,43 +257,12 @@ async function fetchWithRetry(fetchImpl, url, init, retries = 2) {
 }
 
 /**
- * Run Gemini AI security analysis via direct API key or secure hosted proxy.
- * @param {import('../core/types.js').ScanContext} ctx
- * @param {Object} [options]
- * @param {string} [options.apiKey]
- * @param {string} [options.proxyUrl]
- * @param {string} [options.model]
- * @param {number} [options.maxFiles]
- * @param {import('../core/types.js').Finding[]} [options.existingFindings]
- * @param {typeof globalThis.fetch} [options.fetchImpl]
- * @returns {Promise<{ findings: import('../core/types.js').Finding[], filesAnalyzed: number, model: string, mode: 'direct' | 'proxy' }>}
+ * Send a single batch to Gemini direct API or hosted proxy.
  */
-export async function runGeminiReview(ctx, options = {}) {
-  const apiKey = options.apiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
-  const proxyUrl = options.proxyUrl || process.env.VIBE_AUDIT_AI_PROXY_URL || DEFAULT_AI_PROXY_URL;
-  const model = options.model || process.env.VIBE_AUDIT_AI_MODEL || DEFAULT_GEMINI_MODEL;
-  const maxFiles = options.maxFiles ?? 15;
-  const fetchImpl = options.fetchImpl || globalThis.fetch;
+async function analyzeBatch(batch, existingFindings, { apiKey, proxyUrl, model, fetchImpl }) {
+  const prompt = buildGeminiPrompt(batch, existingFindings);
+  const allowedFiles = new Set(batch.map((s) => s.file));
 
-  if (!apiKey && !proxyUrl) {
-    throw new Error(
-      'Gemini AI review requires GEMINI_API_KEY / GOOGLE_API_KEY or a secure proxy URL (--ai-proxy / VIBE_AUDIT_AI_PROXY_URL).'
-    );
-  }
-
-  if (typeof fetchImpl !== 'function') {
-    throw new Error('Global fetch is unavailable. Node.js 18+ is required for --ai mode.');
-  }
-
-  const selected = selectFilesForAiReview(ctx, maxFiles);
-  if (selected.length === 0) {
-    return { findings: [], filesAnalyzed: 0, model, mode: apiKey ? 'direct' : 'proxy' };
-  }
-
-  const prompt = buildGeminiPrompt(selected, options.existingFindings || []);
-  const allowedFiles = new Set(selected.map((s) => s.file));
-
-  // Mode 1: Direct call when user provides their own Gemini API key
   if (apiKey) {
     const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
     const response = await fetchWithRetry(fetchImpl, url, {
@@ -283,25 +287,16 @@ export async function runGeminiReview(ctx, options = {}) {
 
     const data = await response.json();
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    return {
-      findings: parseGeminiFindings(rawText, allowedFiles),
-      filesAnalyzed: selected.length,
-      model,
-      mode: 'direct',
-    };
+    return { findings: parseGeminiFindings(rawText, allowedFiles), model };
   }
 
-  // Mode 2: Zero-config proxy mode (keeps maintainer's GEMINI_API_KEY strictly server-side)
   const response = await fetchWithRetry(fetchImpl, proxyUrl, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'x-vibe-audit-client': 'cli',
     },
-    body: JSON.stringify({
-      model,
-      prompt,
-    }),
+    body: JSON.stringify({ model, prompt }),
   });
 
   if (!response.ok) {
@@ -320,8 +315,75 @@ export async function runGeminiReview(ctx, options = {}) {
 
   return {
     findings: parseGeminiFindings(rawText, allowedFiles),
-    filesAnalyzed: selected.length,
     model: data?.model || model,
-    mode: 'proxy',
+  };
+}
+
+/**
+ * Run batched Gemini AI security analysis across source files in ScanContext.
+ * @param {import('../core/types.js').ScanContext} ctx
+ * @param {Object} [options]
+ * @param {string} [options.apiKey]
+ * @param {string} [options.proxyUrl]
+ * @param {string} [options.model]
+ * @param {number} [options.maxFiles]
+ * @param {import('../core/types.js').Finding[]} [options.existingFindings]
+ * @param {typeof globalThis.fetch} [options.fetchImpl]
+ * @returns {Promise<{ findings: import('../core/types.js').Finding[], filesAnalyzed: number, totalEligible: number, batches: number, model: string, mode: 'direct' | 'proxy' }>}
+ */
+export async function runGeminiReview(ctx, options = {}) {
+  const apiKey = options.apiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
+  const proxyUrl = options.proxyUrl || process.env.VIBE_AUDIT_AI_PROXY_URL || DEFAULT_AI_PROXY_URL;
+  const model = options.model || process.env.VIBE_AUDIT_AI_MODEL || DEFAULT_GEMINI_MODEL;
+  const maxFiles = options.maxFiles !== undefined ? options.maxFiles : 100;
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+
+  if (!apiKey && !proxyUrl) {
+    throw new Error(
+      'Gemini AI review requires GEMINI_API_KEY / GOOGLE_API_KEY or a secure proxy URL (--ai-proxy / VIBE_AUDIT_AI_PROXY_URL).'
+    );
+  }
+
+  if (typeof fetchImpl !== 'function') {
+    throw new Error('Global fetch is unavailable. Node.js 18+ is required for --ai mode.');
+  }
+
+  const { files: selected, totalEligible } = selectFilesForAiReview(ctx, maxFiles);
+  if (selected.length === 0) {
+    return {
+      findings: [],
+      filesAnalyzed: 0,
+      totalEligible,
+      batches: 0,
+      model,
+      mode: apiKey ? 'direct' : 'proxy',
+    };
+  }
+
+  const batches = batchAiFiles(selected);
+  const allFindings = [];
+  let resolvedModel = model;
+
+  // Execute batches with bounded concurrency
+  for (let i = 0; i < batches.length; i += MAX_CONCURRENT_BATCHES) {
+    const slice = batches.slice(i, i + MAX_CONCURRENT_BATCHES);
+    const results = await Promise.all(
+      slice.map((batch) =>
+        analyzeBatch(batch, options.existingFindings || [], { apiKey, proxyUrl, model, fetchImpl })
+      )
+    );
+    for (const res of results) {
+      resolvedModel = res.model || resolvedModel;
+      allFindings.push(...res.findings);
+    }
+  }
+
+  return {
+    findings: allFindings,
+    filesAnalyzed: selected.length,
+    totalEligible,
+    batches: batches.length,
+    model: resolvedModel,
+    mode: apiKey ? 'direct' : 'proxy',
   };
 }

@@ -168,8 +168,9 @@ flowchart LR
 | `--ignore <glob>` | `-i` | Additional ignore glob pattern (repeatable) | none |
 | `--output <file>` | `-o` | Write formatted report to a file in addition to stdout | stdout only |
 | `--ai` | — | Enable Gemini AI deep source code review | `false` |
+| `--ai-all` | — | Scan 100% of eligible source files via Gemini AI batches | `false` |
 | `--ai-model <model>` | — | Gemini model name | `gemini-flash-lite-latest` |
-| `--ai-max-files <n>` | — | Max prioritized source files sent to Gemini (`1–100`) | `15` |
+| `--ai-max-files <n>` | — | Max prioritized source files sent to Gemini (`0` = all, up to `500`) | `100` |
 | `--ai-proxy <url>` | — | Custom AI proxy URL (keeps `GEMINI_API_KEY` server-side) | built-in proxy |
 | `--ai-key <key>` | — | Direct Google Gemini API key (or set `GEMINI_API_KEY` / `GOOGLE_API_KEY`) | — |
 | `--quiet` | `-q` | Compact terminal output (hides Why/Fix blocks & banner) | `false` |
@@ -227,7 +228,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Run vibe-audit
-        uses: TijilKumar/vibe-audit@v0.2.0
+        uses: TijilKumar/vibe-audit@v0.2.1
         with:
           path: '.'
           severity: 'info'

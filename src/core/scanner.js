@@ -189,6 +189,8 @@ export async function scanProject(targetDir, options = {}) {
       enabled: true,
       model: aiRes.model,
       filesAnalyzed: aiRes.filesAnalyzed,
+      totalEligible: aiRes.totalEligible,
+      batches: aiRes.batches,
     };
     for (const finding of aiRes.findings) {
       const content = finding.file ? ctx.readText(finding.file) : null;
