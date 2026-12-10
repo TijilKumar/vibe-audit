@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" width="900" height="220" role="img" aria-label="vibe-audit animated header banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090d16"/>
+      <stop offset="50%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#0b1324"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee">
+        <animate attributeName="stop-color" values="#22d3ee;#34d399;#a78bfa;#22d3ee" dur="6s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="50%" stop-color="#a78bfa">
+        <animate attributeName="stop-color" values="#a78bfa;#22d3ee;#34d399;#a78bfa" dur="6s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="100%" stop-color="#34d399">
+        <animate attributeName="stop-color" values="#34d399;#a78bfa;#22d3ee;#34d399" dur="6s" repeatCount="indefinite"/>
+      </stop>
+    </linearGradient>
+    <linearGradient id="scanBeam" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#22d3ee" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1e293b" stroke-width="0.8" opacity="0.6"/>
+    </pattern>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="900" height="220" rx="16" fill="url(#bgGrad)"/>
+  <rect width="900" height="220" rx="16" fill="url(#grid)"/>
+
+  <!-- Animated radar sweep beam -->
+  <rect x="-250" y="0" width="250" height="220" fill="url(#scanBeam)">
+    <animate attributeName="x" values="-250;950" dur="4.5s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Border -->
+  <rect x="1" y="1" width="898" height="218" rx="15" fill="none" stroke="url(#accentGrad)" stroke-width="1.5" opacity="0.6"/>
+
+  <!-- Animated Shield Icon -->
+  <g transform="translate(66, 52)">
+    <circle cx="52" cy="56" r="52" fill="#22d3ee" opacity="0.08">
+      <animate attributeName="r" values="46;56;46" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.12;0.03;0.12" dur="3s" repeatCount="indefinite"/>
+    </circle>
+    <path d="M52 10 L90 25 V58 C90 83 73 102 52 110 C31 102 14 83 14 58 V25 Z"
+          fill="#0f172a" stroke="url(#accentGrad)" stroke-width="3" filter="url(#glow)"/>
+    <path d="M36 59 L47 70 L70 44" fill="none" stroke="#34d399" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+      <animate attributeName="stroke-dasharray" values="0,80;80,0" dur="1.8s" fill="freeze"/>
+    </path>
+  </g>
+
+  <!-- Title & Tagline -->
+  <text x="195" y="95" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="48" font-weight="800" fill="#f8fafc" letter-spacing="-1">
+    vibe-audit
+  </text>
+  <rect x="498" y="63" width="128" height="28" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+  <circle cx="515" cy="77" r="4.5" fill="#34d399">
+    <animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite"/>
+  </circle>
+  <text x="526" y="81.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#a7f3d0">
+    0-DEP · AI READY
+  </text>
+
+  <text x="195" y="132" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="18" fill="#cbd5e1">
+    Instant security audit CLI &amp; GitHub Action for modern JS/TS &amp; vibe-coded apps
+  </text>
+
+  <!-- Command Pill -->
+  <rect x="195" y="154" width="380" height="34" rx="8" fill="#020617" stroke="#334155" stroke-width="1"/>
+  <text x="212" y="176" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#22d3ee">$</text>
+  <text x="228" y="176" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#e2e8f0">
+    npx vibe-audit --ai
+  </text>
+  <rect x="394" y="164" width="8" height="15" fill="#34d399">
+    <animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/>
+  </rect>
+  <text x="415" y="175" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#64748b">
+    # scan in &lt; 2s
+  </text>
+</svg>

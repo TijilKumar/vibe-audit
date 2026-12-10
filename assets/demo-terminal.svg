@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 410" width="900" height="410" role="img" aria-label="vibe-audit animated terminal output">
+  <defs>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; }
+      .dim { fill: #64748b; }
+      .white { fill: #e2e8f0; }
+      .cyan { fill: #22d3ee; }
+      .green { fill: #34d399; }
+      .yellow { fill: #fbbf24; }
+      .red { fill: #f87171; }
+      .magenta { fill: #c084fc; }
+      .l1 { opacity: 0; animation: fadeIn 0.3s ease forwards 0.2s; }
+      .l2 { opacity: 0; animation: fadeIn 0.3s ease forwards 0.7s; }
+      .l3 { opacity: 0; animation: fadeIn 0.3s ease forwards 1.2s; }
+      .l4 { opacity: 0; animation: fadeIn 0.3s ease forwards 1.8s; }
+      .l5 { opacity: 0; animation: fadeIn 0.3s ease forwards 2.4s; }
+      .l6 { opacity: 0; animation: fadeIn 0.3s ease forwards 3.0s; }
+      .l7 { opacity: 0; animation: fadeIn 0.3s ease forwards 3.6s; }
+      @keyframes fadeIn { to { opacity: 1; } }
+    </style>
+  </defs>
+
+  <!-- Terminal Window -->
+  <rect width="900" height="410" rx="12" fill="#0b1120" stroke="#1e293b" stroke-width="1.5"/>
+  <rect width="900" height="36" rx="12" fill="#111827"/>
+  <rect y="24" width="900" height="12" fill="#111827"/>
+  <circle cx="22" cy="18" r="6" fill="#ef4444"/>
+  <circle cx="42" cy="18" r="6" fill="#f59e0b"/>
+  <circle cx="62" cy="18" r="6" fill="#10b981"/>
+  <text x="450" y="22" text-anchor="middle" class="mono dim">zsh — ~/my-nextjs-app</text>
+
+  <!-- Command -->
+  <text x="24" y="66" class="mono green">➜</text>
+  <text x="42" y="66" class="mono white" font-weight="700">npx vibe-audit --ai</text>
+
+  <!-- Header -->
+  <g class="l1">
+    <text x="24" y="96" class="mono cyan" font-weight="700">vibe-audit</text>
+    <text x="112" y="96" class="mono dim">v0.1.0 — Instant Security Audit</text>
+    <text x="24" y="114" class="mono dim">Target: ./my-nextjs-app | Files: 48 | Rules: 5 | Time: 1420ms</text>
+    <text x="24" y="132" class="mono magenta">AI Mode: Gemini (gemini-flash-lite-latest) analyzed 15 prioritized source file(s)</text>
+    <line x1="24" y1="143" x2="876" y2="143" stroke="#1e293b" stroke-width="1"/>
+  </g>
+
+  <!-- Finding 1: Critical -->
+  <g class="l2">
+    <rect x="24" y="156" width="52" height="18" rx="3" fill="#dc2626"/>
+    <text x="50" y="169" text-anchor="middle" class="mono" fill="#ffffff" font-weight="700">CRIT</text>
+    <text x="86" y="169" class="mono white" font-weight="700">Leaked Supabase `service_role` JWT in build output</text>
+    <text x="86" y="187" class="mono cyan">dist/assets/index.js:1:4821</text>
+    <text x="308" y="187" class="mono dim">(leaked-secrets · CWE-798)</text>
+    <text x="86" y="205" class="mono yellow">Fix: Rotate key &amp; move to server-only process.env.SUPABASE_SERVICE_ROLE_KEY</text>
+  </g>
+
+  <!-- Finding 2: High -->
+  <g class="l3">
+    <text x="24" y="232" class="mono red" font-weight="700">[HIGH]</text>
+    <text x="86" y="232" class="mono white" font-weight="700">API route `app/api/billing/route.ts` (POST) has no detectable auth check</text>
+    <text x="86" y="250" class="mono cyan">app/api/billing/route.ts:12</text>
+    <text x="308" y="250" class="mono dim">(unprotected-api-routes · CWE-306)</text>
+  </g>
+
+  <!-- Finding 3: High AI -->
+  <g class="l4">
+    <text x="24" y="278" class="mono red" font-weight="700">[HIGH]</text>
+    <text x="86" y="278" class="mono white" font-weight="700">[Gemini AI] Missing ownership check (IDOR) in order lookup</text>
+    <text x="86" y="296" class="mono cyan">app/api/orders/route.ts:19</text>
+    <text x="308" y="296" class="mono dim">(gemini-ai-review · CWE-639)</text>
+  </g>
+
+  <!-- Finding 4: Medium -->
+  <g class="l5">
+    <text x="24" y="324" class="mono yellow" font-weight="700">[MED ]</text>
+    <text x="86" y="324" class="mono white" font-weight="700">Missing `X-Frame-Options` &amp; `Strict-Transport-Security` in `vercel.json`</text>
+    <text x="86" y="342" class="mono cyan">vercel.json:1</text>
+    <text x="210" y="342" class="mono dim">(missing-security-headers · CWE-1021)</text>
+  </g>
+
+  <!-- Summary Footer -->
+  <g class="l6">
+    <line x1="24" y1="358" x2="876" y2="358" stroke="#1e293b" stroke-width="1"/>
+    <rect x="24" y="370" width="168" height="24" rx="4" fill="#dc2626"/>
+    <text x="108" y="386" text-anchor="middle" class="mono" fill="#ffffff" font-weight="700">FAIL (severity &gt;= high)</text>
+    <text x="210" y="386" class="mono white">Score:</text>
+    <text x="262" y="386" class="mono red" font-weight="700">38/100</text>
+    <text x="322" y="386" class="mono dim">| Findings: 4 (1 critical · 2 high · 1 medium)</text>
+  </g>
+</svg>

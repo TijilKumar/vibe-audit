@@ -1,0 +1,51 @@
+{
+  "name": "vibe-audit",
+  "version": "0.2.0",
+  "description": "Zero-dependency security audit CLI & GitHub Action for modern JS/TS & Vibe-coded apps — catches leaked keys, missing headers, open API routes, exposed .env & source maps.",
+  "type": "module",
+  "bin": {
+    "vibe-audit": "./bin/vibe-audit.js"
+  },
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./rules": "./src/rules/index.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "assets/",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node ./bin/vibe-audit.js",
+    "test": "node --test tests/**/*.test.js",
+    "test:verbose": "node --test --test-reporter=spec tests/**/*.test.js",
+    "new-rule": "node ./scripts/new-rule.js",
+    "audit:self": "node ./bin/vibe-audit.js ."
+  },
+  "keywords": [
+    "security",
+    "audit",
+    "cli",
+    "github-action",
+    "secrets",
+    "supabase",
+    "nextjs",
+    "vercel",
+    "csrf",
+    "sarif",
+    "vibe-coding",
+    "devsecops"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TijilKumar/vibe-audit.git"
+  }
+}

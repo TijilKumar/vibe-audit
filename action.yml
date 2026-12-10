@@ -1,0 +1,136 @@
+name: 'vibe-audit'
+description: 'Instant security audit for JS/TS & Vibe-coded apps: leaked keys, missing headers, open API routes, exposed .env/sourcemaps, plus optional Gemini AI review.'
+author: 'vibe-audit contributors'
+
+branding:
+  icon: 'shield'
+  color: 'purple'
+
+inputs:
+  path:
+    description: 'Target directory to scan'
+    required: false
+    default: '.'
+  severity:
+    description: 'Minimum severity to report (critical, high, medium, low, info)'
+    required: false
+    default: 'info'
+  fail-on:
+    description: 'Minimum severity that fails the workflow (critical, high, medium, low, none)'
+    required: false
+    default: 'high'
+  sarif-file:
+    description: 'Optional file path to write SARIF v2.1.0 output for GitHub Code Scanning'
+    required: false
+    default: 'vibe-audit.sarif'
+  ai:
+    description: 'Enable Gemini AI deep source code review (true/false)'
+    required: false
+    default: 'false'
+  gemini-api-key:
+    description: 'Google Gemini API key (required when ai is true)'
+    required: false
+    default: ''
+  ai-model:
+    description: 'Gemini model name'
+    required: false
+    default: 'gemini-flash-lite-latest'
+  extra-args:
+    description: 'Additional CLI flags passed to vibe-audit'
+    required: false
+    default: ''
+
+outputs:
+  score:
+    description: 'Calculated security score (0-100)'
+    value: ${{ steps.run-audit.outputs.score }}
+  grade:
+    description: 'Security letter grade (A+ through F)'
+    value: ${{ steps.run-audit.outputs.grade }}
+  findings-count:
+    description: 'Total number of findings'
+    value: ${{ steps.run-audit.outputs.findings_count }}
+  sarif-file:
+    description: 'Path to generated SARIF report'
+    value: ${{ steps.run-audit.outputs.sarif_file }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Run vibe-audit
+      id: run-audit
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_SEVERITY: ${{ inputs.severity }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_AI: ${{ inputs.ai }}
+        INPUT_AI_MODEL: ${{ inputs.ai-model }}
+        INPUT_EXTRA_ARGS: ${{ inputs.extra-args }}
+        GEMINI_API_KEY: ${{ inputs.gemini-api-key }}
+      run: |
+        set +e
+        ARGS=("$INPUT_PATH" "--severity" "$INPUT_SEVERITY" "--fail-on" "$INPUT_FAIL_ON")
+
+        if [ "$INPUT_AI" = "true" ]; then
+          ARGS+=("--ai" "--ai-model" "$INPUT_AI_MODEL")
+        fi
+
+        if [ -n "$INPUT_EXTRA_ARGS" ]; then
+          # shellcheck disable=SC2206
+          EXTRA=($INPUT_EXTRA_ARGS)
+          ARGS+=("${EXTRA[@]}")
+        fi
+
+        # Run pretty terminal output & capture exit code
+        node "${{ github.action_path }}/bin/vibe-audit.js" "${ARGS[@]}"
+        EXIT_CODE=$?
+
+        # Generate JSON summary without failing to populate GitHub outputs & step summary
+        JSON_OUT=$(node "${{ github.action_path }}/bin/vibe-audit.js" "${ARGS[@]}" --format json --fail-on none)
+        if [ -n "$INPUT_SARIF_FILE" ]; then
+          node "${{ github.action_path }}/bin/vibe-audit.js" "${ARGS[@]}" --format sarif --fail-on none --output "$INPUT_SARIF_FILE" >/dev/null
+        fi
+
+        node -e '
+          const fs = require("fs");
+          const data = JSON.parse(process.argv[1]);
+          const s = data.summary;
+          const outFile = process.env.GITHUB_OUTPUT;
+          if (outFile) {
+            fs.appendFileSync(outFile, `score=${s.score}\n`);
+            fs.appendFileSync(outFile, `grade=${s.grade || "A"}\n`);
+            fs.appendFileSync(outFile, `findings_count=${s.counts.total}\n`);
+            fs.appendFileSync(outFile, `sarif_file=${process.env.INPUT_SARIF_FILE || ""}\n`);
+          }
+          const summaryFile = process.env.GITHUB_STEP_SUMMARY;
+          if (summaryFile) {
+            const c = s.counts;
+            const lines = [
+              `## 🛡️ vibe-audit Security Report`,
+              ``,
+              `**Grade:** \`${s.grade || "A"}\` (\`${s.score}/100\`) | **Files Scanned:** ${s.filesScanned} | **Total Findings:** ${c.total}`,
+              ``,
+              `| Critical | High | Medium | Low | Info |`,
+              `| :---: | :---: | :---: | :---: | :---: |`,
+              `| ${c.critical} | ${c.high} | ${c.medium} | ${c.low} | ${c.info} |`,
+              ``
+            ];
+            if (data.findings.length > 0) {
+              lines.push(`### Top Findings`, ``, `| Severity | Rule | Location | Message |`, `| --- | --- | --- | --- |`);
+              for (const f of data.findings.slice(0, 20)) {
+                const loc = f.line ? `${f.file}:${f.line}` : f.file;
+                lines.push(`| **${f.severity.toUpperCase()}** | \`${f.ruleId}\` | \`${loc}\` | ${f.message.replace(/\|/g, "\\|")} |`);
+              }
+            }
+            fs.appendFileSync(summaryFile, lines.join("\n") + "\n");
+          }
+        ' "$JSON_OUT"
+
+        exit $EXIT_CODE
