@@ -1,11 +1,11 @@
 {
-  "name": "vibeaudit",
+  "name": "@tijilkk/vibe-audit",
   "version": "0.2.2",
   "description": "Zero-dependency security audit CLI & GitHub Action for modern JS/TS & Vibe-coded apps — catches leaked keys, missing headers, open API routes, exposed .env & source maps.",
   "type": "module",
   "bin": {
-    "vibeaudit": "bin/vibe-audit.js",
-    "vibe-audit": "bin/vibe-audit.js"
+    "vibe-audit": "bin/vibe-audit.js",
+    "vibeaudit": "bin/vibe-audit.js"
   },
   "main": "./src/index.js",
   "exports": {

@@ -31,7 +31,7 @@
 
   <!-- Command -->
   <text x="24" y="66" class="mono green">➜</text>
-  <text x="42" y="66" class="mono white" font-weight="700">npx vibeaudit --ai</text>
+  <text x="42" y="66" class="mono white" font-weight="700">npx @tijilkk/vibe-audit --ai</text>
 
   <!-- Header -->
   <g class="l1">
