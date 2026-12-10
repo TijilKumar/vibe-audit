@@ -78,7 +78,7 @@
   <rect x="195" y="154" width="380" height="34" rx="8" fill="#020617" stroke="#334155" stroke-width="1"/>
   <text x="212" y="176" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#22d3ee">$</text>
   <text x="228" y="176" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#e2e8f0">
-    npx vibe-audit --ai
+    npx vibeaudit --ai
   </text>
   <rect x="394" y="164" width="8" height="15" fill="#34d399">
     <animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/>

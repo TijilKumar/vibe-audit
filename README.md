@@ -5,7 +5,7 @@
 <br />
 
 <a href="https://git.io/typing-svg">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=18&pause=1000&color=22D3EE&center=true&vCenter=true&width=720&lines=npx+vibe-audit+%E2%86%92+Scan+leaked+keys%2C+headers%2C+open+APIs+%26+.env+in+15ms;npx+vibe-audit+--ai+%E2%86%92+Deep+Gemini+AI+review+with+zero+API+key+setup;Zero+runtime+dependencies+%C2%B7+SARIF+v2.1.0+%C2%B7+GitHub+Action+ready" alt="Typing SVG" />
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=18&pause=1000&color=22D3EE&center=true&vCenter=true&width=720&lines=npx+vibeaudit+%E2%86%92+Scan+leaked+keys%2C+headers%2C+open+APIs+%26+.env+in+15ms;npx+vibeaudit+--ai+%E2%86%92+Deep+Gemini+AI+review+with+zero+API+key+setup;Zero+runtime+dependencies+%C2%B7+SARIF+v2.1.0+%C2%B7+GitHub+Action+ready" alt="Typing SVG" />
 </a>
 
 <p>
@@ -47,88 +47,88 @@ AI coding assistants ship features fast—and often ship production footguns rig
 ### 1. Instant Static Scan (Zero Config, Offline, ~15ms)
 ```bash
 # Scan the current directory
-npx vibe-audit
+npx vibeaudit
 
 # Scan a specific project folder
-npx vibe-audit ./my-nextjs-app
+npx vibeaudit ./my-nextjs-app
 
 # Initialize .vibeauditrc.json & .vibeauditignore
-npx vibe-audit --init
+npx vibeaudit --init
 ```
 
 ### 2. Auto-Fix Safe Issues (`--fix`) & Git Pre-Commit Mode (`--staged`)
 ```bash
 # Automatically fix .gitignore (.env*), vercel.json security headers, and next.config sourcemaps
-npx vibe-audit --fix
+npx vibeaudit --fix
 
 # Preview fixes without modifying files
-npx vibe-audit --dry-run
+npx vibeaudit --dry-run
 
 # Scan ONLY git-staged files (ultra-fast pre-commit hook)
-npx vibe-audit --staged --fail-on high
+npx vibeaudit --staged --fail-on high
 
 # Watch mode: live re-scan on every file save
-npx vibe-audit --watch
+npx vibeaudit --watch
 ```
 
 ### 3. Deep AI + Static Audit (`--ai`)
 ```bash
 # Zero-config AI scan (uses hosted Cloudflare proxy — no API key required!)
-npx vibe-audit --ai
+npx vibeaudit --ai
 
 # AI scan on a specific project with custom file limit
-npx vibe-audit ./my-app --ai --ai-max-files 20
+npx vibeaudit ./my-app --ai --ai-max-files 20
 
 # Direct mode using your own Google Gemini API key (recommended for private/enterprise repos)
-GEMINI_API_KEY="your-gemini-key" npx vibe-audit --ai
+GEMINI_API_KEY="your-gemini-key" npx vibeaudit --ai
 
 # Or pass key / model / custom proxy explicitly
-npx vibe-audit --ai --ai-key "your-gemini-key" --ai-model gemini-flash-lite-latest
-npx vibe-audit --ai --ai-proxy "https://your-worker.workers.dev"
+npx vibeaudit --ai --ai-key "your-gemini-key" --ai-model gemini-flash-lite-latest
+npx vibeaudit --ai --ai-proxy "https://your-worker.workers.dev"
 ```
 
 ### 4. CI/CD, Severity Thresholds & Output Formats
 ```bash
 # Fail CI on medium or higher findings (default fail threshold is 'high')
-npx vibe-audit --fail-on medium
+npx vibeaudit --fail-on medium
 
 # Never exit with error code 1 (report-only mode)
-npx vibe-audit --fail-on none
+npx vibeaudit --fail-on none
 
 # Only display high & critical findings
-npx vibe-audit --severity high
+npx vibeaudit --severity high
 
 # Export clean JSON, HTML dashboard, Markdown PR summary, or SARIF v2.1.0
-npx vibe-audit --format json --output audit-report.json
-npx vibe-audit --format html --output audit-report.html
-npx vibe-audit --format markdown --output audit-summary.md
-npx vibe-audit --format sarif --output vibe-audit.sarif
+npx vibeaudit --format json --output audit-report.json
+npx vibeaudit --format html --output audit-report.html
+npx vibeaudit --format markdown --output audit-summary.md
+npx vibeaudit --format sarif --output vibe-audit.sarif
 ```
 
 ### 5. Filtering Rules, Paths & Terminal Output
 ```bash
 # Run only specific rule(s)
-npx vibe-audit --rule leaked-secrets
-npx vibe-audit --rule leaked-secrets,unprotected-api-routes
+npx vibeaudit --rule leaked-secrets
+npx vibeaudit --rule leaked-secrets,unprotected-api-routes
 
 # Exclude specific rule(s)
-npx vibe-audit --exclude-rule missing-security-headers
+npx vibeaudit --exclude-rule missing-security-headers
 
 # Ignore extra paths or globs
-npx vibe-audit --ignore "examples/**" --ignore "legacy/*"
+npx vibeaudit --ignore "examples/**" --ignore "legacy/*"
 
 # Compact terminal output or plain text without ANSI colors
-npx vibe-audit --quiet --no-color
+npx vibeaudit --quiet --no-color
 
 # Inspect all available rules, CLI version, or help
-npx vibe-audit --list-rules
-npx vibe-audit --version
-npx vibe-audit --help
+npx vibeaudit --list-rules
+npx vibeaudit --version
+npx vibeaudit --help
 ```
 
 ---
 
-## How `npx vibe-audit` Works Under the Hood
+## How `npx vibeaudit` Works Under the Hood
 
 ```mermaid
 flowchart LR
@@ -228,7 +228,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Run vibe-audit
-        uses: TijilKumar/vibe-audit@v0.2.1
+        uses: TijilKumar/vibe-audit@v0.2.2
         with:
           path: '.'
           severity: 'info'
@@ -277,7 +277,7 @@ npx wrangler deploy proxy/gemini-proxy-worker.js --name vibe-audit-ai-proxy --co
 npx wrangler secret put GEMINI_API_KEY --name vibe-audit-ai-proxy
 
 # 3. Point CLI users to your proxy
-VIBE_AUDIT_AI_PROXY_URL="https://your-worker.workers.dev" npx vibe-audit --ai
+VIBE_AUDIT_AI_PROXY_URL="https://your-worker.workers.dev" npx vibeaudit --ai
 ```
 
 ---
